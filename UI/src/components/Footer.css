@@ -1,0 +1,12 @@
+.footer {
+  width: 100%;
+  background-color: #eba9be;
+  padding: 25px 15px;
+  text-align: center;
+  color: white;
+}
+
+.footer p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
