@@ -1,9 +1,10 @@
 
 import './Hero.css';
-
+import { Link } from 'react-router';
 import lamp from '../assets/lamp.png';
 import heroBag from '../assets/hero-bag.png';
 import FeaturedProducts from './FeaturedProducts';
+
 
 function Hero() {
   return (
@@ -25,9 +26,9 @@ function Hero() {
 
         <p>Get your perfect bags now!</p>
 
-        <a href="#products" className="shop-button">
-          SHOP NOW
-        </a>
+        <Link to="/products" className="shop-button">
+  SHOP NOW
+</Link>
 
       </div>
 

@@ -1,20 +1,27 @@
 
+import { Link } from 'react-router';
 import './Navbar.css';
 
-function Navbar() {
+function Navbar({ bagCount = 0 }) {
   return (
     <header>
+
       <nav className="navbar">
 
-        <a href="#home" className="logo">
+        <Link to="/" className="logo">
           FOGUE
-        </a>
+        </Link>
 
         <ul className="nav-links">
-          <li><a href="#home">HOME</a></li>
-          <li><a href="#about">ABOUT</a></li>
-          <li><a href="#products">PRODUCTS</a></li>
-          <li><a href="#contact">CONTACT</a></li>
+
+          <li><Link to="/">HOME</Link></li>
+
+          <li><Link to="/#about">ABOUT</Link></li>
+
+          <li><Link to="/products">PRODUCTS</Link></li>
+
+          <li><Link to="/#contact">CONTACT</Link></li>
+
         </ul>
 
         <div className="nav-icons">
@@ -26,18 +33,33 @@ function Navbar() {
             </svg>
           </button>
 
-          <button type="button" aria-label="Shopping bag">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 7h14l2 14H3L5 7Z" />
-              <path d="M8 10V6a4 4 0 0 1 8 0v4" />
-            </svg>
-          </button>
+          
+<Link
+  to="/cart"
+  className="bag-icon"
+  aria-label={`Shopping bag, ${bagCount} items`}
+>
+
+  <svg viewBox="0 0 24 24">
+    <path d="M5 7h14l2 14H3L5 7Z" />
+    <path d="M8 10V6a4 4 0 0 1 8 0v4" />
+  </svg>
+
+  {bagCount > 0 && (
+    <span className="bag-count">
+      {bagCount}
+    </span>
+  )}
+
+</Link>
+
 
         </div>
 
       </nav>
 
       <div className="navbar-decoration"></div>
+
     </header>
   );
 }

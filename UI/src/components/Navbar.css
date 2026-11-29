@@ -84,3 +84,32 @@
     font-size: 25px;
   }
 }
+.bag-icon {
+  position: relative;
+}
+
+.bag-count {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  background-color: #d35e88;
+  color: white;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid white;
+  border-radius: 50%;
+  font-size: 11px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.nav-icons .bag-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: white;
+  cursor: pointer;
+}
