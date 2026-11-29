@@ -113,3 +113,11 @@
   color: white;
   cursor: pointer;
 }
+.nav-icons .account-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+}

@@ -8,6 +8,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import Products from './pages/Products';
 import Cart from './pages/Cart';
+import Auth from './pages/Auth';
 
 import products from './data/products';
 
@@ -15,7 +16,6 @@ import './responsive.css';
 
 function App() {
 
-  // Load saved shopping bag
   const [bag, setBag] = useState(() => {
     try {
       const savedBag = JSON.parse(
@@ -30,7 +30,10 @@ function App() {
 
   const location = useLocation();
 
-  // Save shopping bag whenever it changes
+  const isAuthPage =
+    location.pathname === '/login' ||
+    location.pathname === '/register';
+
   useEffect(() => {
     try {
       localStorage.setItem('fogue-bag', JSON.stringify(bag));
@@ -39,7 +42,6 @@ function App() {
     }
   }, [bag]);
 
-  // Get complete product information
   const cartItems = bag.map(item => {
 
     const product = products.find(
@@ -55,13 +57,11 @@ function App() {
 
   }).filter(Boolean);
 
-  // Calculate shopping bag counter
   const bagCount = cartItems.reduce(
     (total, item) => total + item.quantity,
     0
   );
 
-  // Add product to shopping bag
   function addToBag(product) {
 
     setBag(previousBag => {
@@ -89,7 +89,6 @@ function App() {
 
   }
 
-  // Increase or decrease quantity
   function changeQuantity(id, amount) {
 
     setBag(previousBag =>
@@ -105,7 +104,6 @@ function App() {
 
   }
 
-  // Remove product from shopping bag
   function removeFromBag(id) {
 
     setBag(previousBag =>
@@ -114,7 +112,6 @@ function App() {
 
   }
 
-  // Handle page navigation
   useEffect(() => {
 
     if (location.hash) {
@@ -135,7 +132,7 @@ function App() {
 
   return (
     <>
-      <Navbar bagCount={bagCount} />
+      {!isAuthPage && <Navbar bagCount={bagCount} />}
 
       <main>
 
@@ -148,9 +145,7 @@ function App() {
 
           <Route
             path="/products"
-            element={
-              <Products onAddToBag={addToBag} />
-            }
+            element={<Products onAddToBag={addToBag} />}
           />
 
           <Route
@@ -164,11 +159,21 @@ function App() {
             }
           />
 
+          <Route
+            path="/login"
+            element={<Auth key="login" mode="login" />}
+          />
+
+          <Route
+            path="/register"
+            element={<Auth key="register" mode="register" />}
+          />
+
         </Routes>
 
       </main>
 
-      <Footer />
+      {!isAuthPage && <Footer />}
     </>
   );
 }
