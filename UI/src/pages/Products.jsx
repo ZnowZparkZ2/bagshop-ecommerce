@@ -1,16 +1,14 @@
 
 import { useState } from 'react';
 import ProductCard from '../components/ProductCard';
-import products from '../data/products';
 import './Products.css';
 
-function Products({ onAddToBag }) {
+function Products({ products, onAddToBag }) {
 
   const [selectedColor, setSelectedColor] = useState('All');
 
   const colors = ['All', 'Pink', 'White', 'Blue'];
 
-  // Filter products based on the selected color
   const filteredProducts = selectedColor === 'All'
     ? products
     : products.filter(
@@ -29,15 +27,19 @@ function Products({ onAddToBag }) {
         <div className="product-filters">
 
           {colors.map(color => (
+
             <button
               key={color}
               type="button"
               aria-pressed={selectedColor === color}
-              className={selectedColor === color ? 'active' : ''}
+              className={
+                selectedColor === color ? 'active' : ''
+              }
               onClick={() => setSelectedColor(color)}
             >
               {color}
             </button>
+
           ))}
 
         </div>
@@ -47,14 +49,22 @@ function Products({ onAddToBag }) {
       <div className="products-grid">
 
         {filteredProducts.map(product => (
+
           <ProductCard
             key={product.id}
             product={product}
             onAddToBag={onAddToBag}
           />
+
         ))}
 
       </div>
+
+      {filteredProducts.length === 0 && (
+        <p className="products-empty">
+          No products available.
+        </p>
+      )}
 
     </section>
   );

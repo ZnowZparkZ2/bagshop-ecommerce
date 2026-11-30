@@ -95,3 +95,8 @@
     font-size: 0.8rem;
   }
 }
+.products-empty {
+  text-align: center;
+  color: #a17c89;
+  padding: 40px 20px;
+}

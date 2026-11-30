@@ -1,41 +1,28 @@
 
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { calculateTotals, formatPrice } from '../utils/cartTotals';
 import './Cart.css';
 
-function Cart({ items, changeQuantity, removeFromBag }) {
+function Cart({
+  items,
+  changeQuantity,
+  removeFromBag,
+  promoApplied,
+  setPromoApplied
+}) {
 
-  const [promoCode, setPromoCode] = useState('');
-  const [promoApplied, setPromoApplied] = useState(false);
-  const [promoMessage, setPromoMessage] = useState('');
-
-  // Calculate subtotal
-  const subtotal = items.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
+  const [promoCode, setPromoCode] = useState(
+    promoApplied ? 'FOGUE10' : ''
   );
 
-  // Calculate shipping fee
-  const shipping = subtotal === 0 || subtotal > 5000
-    ? 0
-    : 150;
+  const [promoMessage, setPromoMessage] = useState('');
 
-  // Calculate promo discount
-  const discount = promoApplied
-    ? Math.round(subtotal * 0.10 * 100) / 100
-    : 0;
+  const navigate = useNavigate();
 
-  // Calculate final total
-  const total = subtotal + shipping - discount;
+  const { subtotal, shipping, discount, total } =
+    calculateTotals(items, promoApplied);
 
-  // Format prices
-  function formatPrice(price) {
-    return '₱' + price.toLocaleString('en-PH', {
-      maximumFractionDigits: 2
-    });
-  }
-
-  // Validate promo code
   function applyPromo(event) {
     event.preventDefault();
 
@@ -48,9 +35,8 @@ function Cart({ items, changeQuantity, removeFromBag }) {
     }
   }
 
-  // Temporary order button
   function placeOrder() {
-    alert('Checkout is not connected yet. No order has been placed.');
+    navigate('/checkout');
   }
 
   return (
@@ -60,8 +46,6 @@ function Cart({ items, changeQuantity, removeFromBag }) {
 
       <div className="cart-layout">
 
-        {/* Shopping bag items */}
-
         <div className="cart-items">
 
           <h2>Items</h2>
@@ -69,13 +53,18 @@ function Cart({ items, changeQuantity, removeFromBag }) {
           {items.length === 0 ? (
 
             <div className="empty-cart">
+
               <h3>Your bag is empty.</h3>
 
               <p>Find something lovely in our collection.</p>
 
-              <Link to="/products" className="continue-shopping">
+              <Link
+                to="/products"
+                className="continue-shopping"
+              >
                 Continue shopping
               </Link>
+
             </div>
 
           ) : (
@@ -147,8 +136,6 @@ function Cart({ items, changeQuantity, removeFromBag }) {
 
         </div>
 
-        {/* Order summary */}
-
         <div className="cart-summary">
 
           <h2>Order summary</h2>
@@ -159,7 +146,9 @@ function Cart({ items, changeQuantity, removeFromBag }) {
           </div>
 
           <div className="summary-row">
+
             <span>Shipping</span>
+
             <span>
               {items.length === 0
                 ? '—'
@@ -167,25 +156,33 @@ function Cart({ items, changeQuantity, removeFromBag }) {
                   ? 'Free'
                   : formatPrice(shipping)}
             </span>
+
           </div>
 
           {promoApplied && items.length > 0 && (
 
             <div className="summary-row discount-row">
+
               <span>Discount (10%)</span>
+
               <span>-{formatPrice(discount)}</span>
+
             </div>
 
           )}
 
           <div className="summary-total">
+
             <span>Total</span>
+
             <span>{formatPrice(total)}</span>
+
           </div>
 
-          {/* Promo code */}
-
-          <form className="promo-form" onSubmit={applyPromo}>
+          <form
+            className="promo-form"
+            onSubmit={applyPromo}
+          >
 
             <input
               type="text"
@@ -206,10 +203,12 @@ function Cart({ items, changeQuantity, removeFromBag }) {
           </form>
 
           <p className="promo-message" aria-live="polite">
-            {promoMessage || 'Try FOGUE10 for 10% off.'}
+            {promoMessage || (
+              promoApplied
+                ? 'FOGUE10 is applied.'
+                : 'Try FOGUE10 for 10% off.'
+            )}
           </p>
-
-          {/* Place order */}
 
           <button
             type="button"
