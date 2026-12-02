@@ -12,27 +12,17 @@ import Auth from './pages/Auth';
 import Checkout from './pages/Checkout';
 import Admin from './pages/Admin';
 
-import initialProducts, { productImages } from './data/products';
+import { productImages } from './data/products';
+import * as productApi from './services/productApi';
 
 import './responsive.css';
 
 function App() {
 
-  // Load saved products
-  const [productList, setProductList] = useState(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem('fogue-products') || 'null'
-      );
-
-      return Array.isArray(saved)
-        ? saved
-        : initialProducts;
-
-    } catch {
-      return initialProducts;
-    }
-  });
+  // Products retrieved from MongoDB
+  const [productList, setProductList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   // Load saved shopping bag
   const [bag, setBag] = useState(() => {
@@ -59,28 +49,69 @@ function App() {
   const isAdminPage =
     location.pathname === '/admin';
 
-  // Save product records
+  const needsProducts = [
+    '/products',
+    '/cart',
+    '/checkout',
+    '/admin'
+  ].includes(location.pathname);
+
+  // Retrieve products from the backend
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        'fogue-products',
-        JSON.stringify(productList)
-      );
-    } catch {
-      console.warn('Unable to save products.');
+
+    let active = true;
+
+    async function loadProducts() {
+
+      try {
+
+        const data = await productApi.getProducts();
+
+        if (active) {
+          setProductList(data);
+          setError('');
+        }
+
+      } catch (error) {
+
+        if (active) {
+          setError('Unable to load products. Please check the server.');
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false);
+        }
+
+      }
+
     }
-  }, [productList]);
+
+    loadProducts();
+
+    return () => {
+      active = false;
+    };
+
+  }, []);
 
   // Save shopping bag records
   useEffect(() => {
+
     try {
+
       localStorage.setItem(
         'fogue-bag',
         JSON.stringify(bag)
       );
+
     } catch {
+
       console.warn('Unable to save shopping bag.');
+
     }
+
   }, [bag]);
 
   // Retrieve the correct product images
@@ -128,8 +159,10 @@ function App() {
       existingProduct &&
       existingProduct.quantity >= product.stock
     ) {
+
       alert('You have reached the available stock.');
       return;
+
     }
 
     setBag(previousBag => {
@@ -201,63 +234,93 @@ function App() {
 
   // Clear shopping bag
   function clearBag() {
+
     setBag([]);
     setPromoApplied(false);
+
   }
 
-  // CREATE and UPDATE products
-  function saveProduct(product) {
+  // CREATE and UPDATE products in MongoDB
+  async function saveProduct(product) {
 
-    setProductList(previousProducts => {
+    try {
 
-      const exists = previousProducts.some(
+      const exists = productList.some(
         item => item.id === product.id
       );
 
-      if (exists) {
+      const result = exists
+        ? await productApi.updateProduct(product.id, product)
+        : await productApi.createProduct(product);
 
-        return previousProducts.map(item =>
-          item.id === product.id
-            ? product
+      const savedProduct = result.product;
+
+      setProductList(previousProducts =>
+        exists
+          ? previousProducts.map(item =>
+              item.id === savedProduct.id
+                ? savedProduct
+                : item
+            )
+          : [...previousProducts, savedProduct]
+      );
+
+      // Keep shopping bag quantities within stock
+      setBag(previousBag =>
+        previousBag.map(item =>
+          item.id === savedProduct.id
+            ? {
+                ...item,
+                quantity: Math.min(
+                  item.quantity,
+                  savedProduct.stock
+                )
+              }
             : item
-        );
+        ).filter(item => item.quantity > 0)
+      );
 
-      }
+      return true;
 
-      return [...previousProducts, product];
+    } catch (error) {
 
-    });
+      console.error(error.message);
+      alert(error.message);
 
-    // Keep shopping bag quantities within stock
-    setBag(previousBag =>
-      previousBag.map(item =>
-        item.id === product.id
-          ? {
-              ...item,
-              quantity: Math.min(
-                item.quantity,
-                product.stock
-              )
-            }
-          : item
-      ).filter(item => item.quantity > 0)
-    );
+      return false;
+
+    }
 
   }
 
-  // DELETE product
-  function deleteProduct(id) {
+  // DELETE product from MongoDB
+  async function deleteProduct(id) {
 
-    setProductList(previousProducts =>
-      previousProducts.filter(
-        product => product.id !== id
-      )
-    );
+    try {
 
-    // Remove deleted products from shopping bag
-    setBag(previousBag =>
-      previousBag.filter(item => item.id !== id)
-    );
+      await productApi.deleteProduct(id);
+
+      setProductList(previousProducts =>
+        previousProducts.filter(
+          product => product.id !== id
+        )
+      );
+
+      // Remove deleted products from shopping bag
+      setBag(previousBag =>
+        previousBag.filter(item => item.id !== id)
+      );
+
+      return true;
+
+    } catch (error) {
+
+      console.error(error.message);
+      alert(error.message);
+
+      return false;
+
+    }
 
   }
 
@@ -293,73 +356,95 @@ function App() {
 
       <main>
 
-        <Routes>
+        {needsProducts && (loading || error) ? (
 
-          <Route
-            path="/"
-            element={<Home />}
-          />
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 20px',
+            color: '#B95077'
+          }}>
 
-          <Route
-            path="/products"
-            element={
-              <Products
-                products={products}
-                onAddToBag={addToBag}
-              />
-            }
-          />
+            <p role="status">
+              {loading ? 'Loading products...' : error}
+            </p>
 
-          <Route
-            path="/cart"
-            element={
-              <Cart
-                items={cartItems}
-                changeQuantity={changeQuantity}
-                removeFromBag={removeFromBag}
-                promoApplied={promoApplied}
-                setPromoApplied={setPromoApplied}
-              />
-            }
-          />
+            {error && (
+              <button
+                onClick={() => window.location.reload()}
+              >
+                Try Again
+              </button>
+            )}
 
-          <Route
-            path="/checkout"
-            element={
-              <Checkout
-                items={cartItems}
-                promoApplied={promoApplied}
-                clearBag={clearBag}
-              />
-            }
-          />
+          </div>
 
-          <Route
-            path="/login"
-            element={
-              <Auth key="login" mode="login" />
-            }
-          />
+        ) : (
 
-          <Route
-            path="/register"
-            element={
-              <Auth key="register" mode="register" />
-            }
-          />
+          <Routes>
 
-          <Route
-            path="/admin"
-            element={
-              <Admin
-                products={products}
-                saveProduct={saveProduct}
-                deleteProduct={deleteProduct}
-              />
-            }
-          />
+            <Route
+              path="/"
+              element={<Home />}
+            />
 
-        </Routes>
+            <Route
+              path="/products"
+              element={
+                <Products
+                  products={products}
+                  onAddToBag={addToBag}
+                />
+              }
+            />
+
+            <Route
+              path="/cart"
+              element={
+                <Cart
+                  items={cartItems}
+                  changeQuantity={changeQuantity}
+                  removeFromBag={removeFromBag}
+                  promoApplied={promoApplied}
+                  setPromoApplied={setPromoApplied}
+                />
+              }
+            />
+
+            <Route
+              path="/checkout"
+              element={
+                <Checkout
+                  items={cartItems}
+                  promoApplied={promoApplied}
+                  clearBag={clearBag}
+                />
+              }
+            />
+
+            <Route
+              path="/login"
+              element={<Auth key="login" mode="login" />}
+            />
+
+            <Route
+              path="/register"
+              element={<Auth key="register" mode="register" />}
+            />
+
+            <Route
+              path="/admin"
+              element={
+                <Admin
+                  products={products}
+                  saveProduct={saveProduct}
+                  deleteProduct={deleteProduct}
+                />
+              }
+            />
+
+          </Routes>
+
+        )}
 
       </main>
 

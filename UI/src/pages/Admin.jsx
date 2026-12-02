@@ -20,6 +20,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   // Dashboard statistics
   const totalProducts = products.length;
@@ -42,14 +43,17 @@ function Admin({ products, saveProduct, deleteProduct }) {
 
   // Open add product form
   function openAddForm() {
+
     setEditingId(null);
     setForm(emptyForm);
     setMessage('');
     setShowForm(true);
+
   }
 
   // Open edit product form
   function openEditForm(product) {
+
     setEditingId(product.id);
 
     setForm({
@@ -62,21 +66,29 @@ function Admin({ products, saveProduct, deleteProduct }) {
 
     setMessage('');
     setShowForm(true);
+
   }
 
   // Handle form changes
   function handleChange(event) {
+
     const { name, value } = event.target;
 
     setForm(previous => ({
       ...previous,
       [name]: value
     }));
+
   }
 
-  // Add or update a product
-  function handleSubmit(event) {
+  // CREATE and UPDATE products
+  async function handleSubmit(event) {
+
     event.preventDefault();
+
+    if (processing) {
+      return;
+    }
 
     const price = Number(form.price);
     const stock = Number(form.stock);
@@ -85,11 +97,14 @@ function Admin({ products, saveProduct, deleteProduct }) {
       !form.name.trim() ||
       !Number.isFinite(price) ||
       price <= 0 ||
+      form.stock === '' ||
       !Number.isInteger(stock) ||
       stock < 0
     ) {
+
       setMessage('Please enter valid product information.');
       return;
+
     }
 
     const product = {
@@ -101,32 +116,95 @@ function Admin({ products, saveProduct, deleteProduct }) {
       imageKey: form.imageKey
     };
 
-    saveProduct(product);
+    setProcessing(true);
+    setMessage('');
 
-    setMessage(
-      editingId !== null
-        ? 'Product updated successfully!'
-        : 'Product added successfully!'
-    );
+    try {
 
-    setShowForm(false);
-    setForm(emptyForm);
-    setEditingId(null);
+      const success = await saveProduct(product);
+
+      if (!success) {
+
+        setMessage('Unable to save product. Please try again.');
+        return;
+
+      }
+
+      setMessage(
+        editingId !== null
+          ? 'Product updated successfully!'
+          : 'Product added successfully!'
+      );
+
+      setShowForm(false);
+      setForm(emptyForm);
+      setEditingId(null);
+
+    } catch {
+
+      setMessage('Unable to save product.');
+
+    } finally {
+
+      setProcessing(false);
+
+    }
+
   }
 
-  // Delete a product
-  function handleDelete(product) {
+  // DELETE product
+  async function handleDelete(product) {
+
+    if (processing) {
+      return;
+    }
+
     const confirmed = window.confirm(
       `Are you sure you want to delete ${product.name}?`
     );
 
-    if (confirmed) {
-      deleteProduct(product.id);
-      setMessage('Product deleted successfully!');
+    if (!confirmed) {
+      return;
     }
+
+    setProcessing(true);
+    setMessage('');
+
+    try {
+
+      const success = await deleteProduct(product.id);
+
+      if (!success) {
+
+        setMessage('Unable to delete product. Please try again.');
+        return;
+
+      }
+
+      setMessage('Product deleted successfully!');
+
+      if (editingId === product.id) {
+
+        setShowForm(false);
+        setEditingId(null);
+        setForm(emptyForm);
+
+      }
+
+    } catch {
+
+      setMessage('Unable to delete product.');
+
+    } finally {
+
+      setProcessing(false);
+
+    }
+
   }
 
   return (
+
     <div className="admin-page">
 
       <aside className="admin-sidebar">
@@ -162,8 +240,10 @@ function Admin({ products, saveProduct, deleteProduct }) {
           className="admin-heading"
           id="admin-overview"
         >
+
           <h1>Dashboard</h1>
           <p>Welcome to FOGUE's management panel.</p>
+
         </div>
 
         <div className="admin-stats">
@@ -198,6 +278,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
               type="button"
               className="admin-primary-button"
               onClick={openAddForm}
+              disabled={processing}
             >
               + Add Product
             </button>
@@ -214,9 +295,11 @@ function Admin({ products, saveProduct, deleteProduct }) {
           />
 
           {message && (
+
             <p className="admin-message" role="status">
               {message}
             </p>
+
           )}
 
           {showForm && (
@@ -246,6 +329,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     name="name"
                     value={form.name}
                     onChange={handleChange}
+                    disabled={processing}
                     required
                   />
 
@@ -265,6 +349,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     step="0.01"
                     value={form.price}
                     onChange={handleChange}
+                    disabled={processing}
                     required
                   />
 
@@ -281,10 +366,13 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     name="color"
                     value={form.color}
                     onChange={handleChange}
+                    disabled={processing}
                   >
+
                     <option value="Pink">Pink</option>
                     <option value="White">White</option>
                     <option value="Blue">Blue</option>
+
                   </select>
 
                 </div>
@@ -303,6 +391,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     step="1"
                     value={form.stock}
                     onChange={handleChange}
+                    disabled={processing}
                     required
                   />
 
@@ -319,12 +408,24 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     name="imageKey"
                     value={form.imageKey}
                     onChange={handleChange}
+                    disabled={processing}
                   >
 
-                    <option value="product1">Blue handbag</option>
-                    <option value="product2">Pink fur handbag</option>
-                    <option value="product3">White handbag</option>
-                    <option value="product4">Pink handbag</option>
+                    <option value="product1">
+                      Blue handbag
+                    </option>
+
+                    <option value="product2">
+                      Pink fur handbag
+                    </option>
+
+                    <option value="product3">
+                      White handbag
+                    </option>
+
+                    <option value="product4">
+                      Pink handbag
+                    </option>
 
                   </select>
 
@@ -343,16 +444,22 @@ function Admin({ products, saveProduct, deleteProduct }) {
                 <button
                   type="submit"
                   className="admin-primary-button"
+                  disabled={processing}
                 >
-                  {editingId !== null
-                    ? 'Save Changes'
-                    : 'Add Product'}
+
+                  {processing
+                    ? 'Saving...'
+                    : editingId !== null
+                      ? 'Save Changes'
+                      : 'Add Product'}
+
                 </button>
 
                 <button
                   type="button"
                   className="admin-cancel-button"
                   onClick={() => setShowForm(false)}
+                  disabled={processing}
                 >
                   Cancel
                 </button>
@@ -368,6 +475,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
             <table className="admin-table">
 
               <thead>
+
                 <tr>
                   <th>Product</th>
                   <th>Color</th>
@@ -375,6 +483,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                   <th>Stock</th>
                   <th>Actions</th>
                 </tr>
+
               </thead>
 
               <tbody>
@@ -384,6 +493,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                   <tr key={product.id}>
 
                     <td>
+
                       <div className="admin-product-info">
 
                         <img
@@ -394,6 +504,7 @@ function Admin({ products, saveProduct, deleteProduct }) {
                         <span>{product.name}</span>
 
                       </div>
+
                     </td>
 
                     <td>{product.color}</td>
@@ -403,12 +514,14 @@ function Admin({ products, saveProduct, deleteProduct }) {
                     <td>{product.stock}</td>
 
                     <td>
+
                       <div className="admin-actions">
 
                         <button
                           type="button"
                           className="admin-edit-button"
                           onClick={() => openEditForm(product)}
+                          disabled={processing}
                         >
                           Edit
                         </button>
@@ -417,11 +530,13 @@ function Admin({ products, saveProduct, deleteProduct }) {
                           type="button"
                           className="admin-delete-button"
                           onClick={() => handleDelete(product)}
+                          disabled={processing}
                         >
                           Delete
                         </button>
 
                       </div>
+
                     </td>
 
                   </tr>
@@ -429,11 +544,15 @@ function Admin({ products, saveProduct, deleteProduct }) {
                 ))}
 
                 {filteredProducts.length === 0 && (
+
                   <tr>
+
                     <td colSpan="5">
                       No products found.
                     </td>
+
                   </tr>
+
                 )}
 
               </tbody>
@@ -447,7 +566,9 @@ function Admin({ products, saveProduct, deleteProduct }) {
       </section>
 
     </div>
+
   );
+
 }
 
 export default Admin;
